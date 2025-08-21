@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Organic Chemistry Survivor</title>
+  <style>
+    /* ====== BASIC PAGE STYLE ====== */
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      background: #0d0d0d;
+      color: white;
+      text-align: center;
+    }
+    h1 {
+      margin-top: 20px;
+      font-size: 28px;
+    }
+    #gameContainer {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+    }
+    #player {
+      font-size: 60px;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    #questionBox {
+      background: rgba(0,0,0,0.7);
+      padding: 20px;
+      border-radius: 15px;
+      max-width: 500px;
+      margin: auto;
+      margin-top: 20px;
+    }
+    .answerBtn {
+      display: block;
+      background: #1e90ff;
+      border: none;
+      color: white;
+      padding: 10px;
+      margin: 8px auto;
+      border-radius: 10px;
+      cursor: pointer;
+      width: 80%;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+    .answerBtn:hover {
+      background: #4682b4;
+    }
+    #stats {
+      margin-top: 15px;
+      font-size: 18px;
+    }
+    #gameOver {
+      display: none;
+      font-size: 24px;
+      margin-top: 20px;
+      color: red;
+    }
+    /* ===== PARTICLE BACKGROUND ===== */
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: -1;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧪 Organic Chemistry Survivor 🧬</h1>
+  <div id="gameContainer">
+    <canvas id="particles"></canvas>
+    <div id="player">🧑‍🔬</div>
+
+    <div id="questionBox">
+      <p id="questionText">Loading question...</p>
+      <div id="answers"></div>
+    </div>
+
+    <div id="stats">
+      ❤️ Health: <span id="health">3</span> | ⭐ Score: <span id="score">0</span>
+    </div>
+
+    <div id="gameOver">Game Over! Refresh to play again.</div>
+  </div>
+
+  <script>
+    /* ========= PARTICLE BACKGROUND ========= */
+    const canvas = document.getElementById("particles");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let particlesArray = [];
+    class Particle {
+      constructor(){
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 3;
+        this.speedX = (Math.random() - 0.5) * 1;
+        this.speedY = (Math.random() - 0.5) * 1;
+      }
+      update(){
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if(this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+        if(this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+      }
+      draw(){
+        ctx.fillStyle = "white";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    function initParticles(){
+      particlesArray = [];
+      for(let i=0; i<100; i++){
+        particlesArray.push(new Particle());
+      }
+    }
+    function animateParticles(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      particlesArray.forEach(p=>{
+        p.update();
+        p.draw();
+      });
+      requestAnimationFrame(animateParticles);
+    }
+    initParticles();
+    animateParticles();
+
+    /* ========= GAME LOGIC ========= */
+    const questions = [
+      {
+        q: "หมู่ฟังก์ชันใดเป็นแอลกอฮอล์?",
+        answers: ["-OH", "-COOH", "-NH2", "-CHO"],
+        correct: 0
+      },
+      {
+        q: "CH3-COOH คือสารใด?",
+        answers: ["เมทานอล", "กรดอะซิติก", "เอทิลามีน", "โพรเพน"],
+        correct: 1
+      },
+      {
+        q: "สารใดเป็นอัลดีไฮด์?",
+        answers: ["CH3OH", "CH3CHO", "CH3COOH", "CH4"],
+        correct: 1
+      },
+      {
+        q: "หมู่ฟังก์ชันของคีโตนคือ?",
+        answers: ["C=O", "-OH", "-NH2", "-COOH"],
+        correct: 0
+      },
+      {
+        q: "อัลคีนที่ง่ายที่สุดคือ?",
+        answers: ["มีเทน", "อีเทน", "อีทีน", "โพรเพน"],
+        correct: 2
+      }
+    ];
+
+    let currentQ = 0;
+    let health = 3;
+    let score = 0;
+
+    const questionText = document.getElementById("questionText");
+    const answersDiv = document.getElementById("answers");
+    const healthDisplay = document.getElementById("health");
+    const scoreDisplay = document.getElementById("score");
+    const gameOverDiv = document.getElementById("gameOver");
+
+    function loadQuestion(){
+      if(health <= 0){
+        gameOverDiv.style.display = "block";
+        questionText.textContent = "";
+        answersDiv.innerHTML = "";
+        return;
+      }
+      const q = questions[currentQ];
+      questionText.textContent = q.q;
+      answersDiv.innerHTML = "";
+      q.answers.forEach((ans, index)=>{
+        const btn = document.createElement("button");
+        btn.textContent = ans;
+        btn.className = "answerBtn";
+        btn.onclick = ()=> checkAnswer(index);
+        answersDiv.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(index){
+      const q = questions[currentQ];
+      if(index === q.correct){
+        score++;
+        scoreDisplay.textContent = score;
+      } else {
+        health--;
+        healthDisplay.textContent = health;
+      }
+      currentQ = (currentQ + 1) % questions.length;
+      loadQuestion();
+    }
+
+    loadQuestion();
+  </script>
+</body>
+</html>
